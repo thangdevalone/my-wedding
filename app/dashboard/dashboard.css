@@ -495,3 +495,126 @@
 .db-modal-body {
   padding: 20px;
 }
+
+/* ==================== GIFT STATISTICS ==================== */
+.gs-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+@media (min-width: 1024px) {
+  .gs-kpis {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.gs-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fbf5f2;
+  border: 1px solid rgba(122, 53, 25, 0.12);
+  min-width: 0;
+}
+
+.gs-kpi strong {
+  font-size: 17px;
+  font-weight: 800;
+  color: #2b1814;
+}
+
+.gs-kpi-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #7a3519;
+}
+
+.gs-kpi-sub {
+  font-size: 12px;
+  color: #786c66;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gs-kpi-warn {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.gs-kpi-warn strong {
+  color: #92400e;
+}
+
+.gs-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+
+@media (min-width: 900px) {
+  .gs-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+}
+
+.gs-block-title {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #7f0606;
+}
+
+.gs-bar-row {
+  margin-bottom: 9px;
+}
+
+.gs-bar-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 3px;
+}
+
+.gs-bar-label {
+  color: #382420;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gs-bar-value {
+  color: #786c66;
+  white-space: nowrap;
+}
+
+.gs-bar-value strong {
+  color: #2b1814;
+}
+
+.gs-bar-track {
+  height: 8px;
+  border-radius: 99px;
+  background: #f3e9e4;
+  overflow: hidden;
+}
+
+.gs-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #b45309, #7f0606);
+}
+
+.gs-empty {
+  margin: 0;
+  font-size: 14px;
+  color: #786c66;
+}
