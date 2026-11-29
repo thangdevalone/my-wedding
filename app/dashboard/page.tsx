@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import type { BlockedIp, GuestItem, GuestOwner, RsvpRow } from "../lib/db";
 import "./dashboard.css";
+import { formatVND, parseMoneyToVND } from "./money";
+import GiftStats from "./GiftStats";
 
 const CATEGORIES = [
   "Gia đình / Họ hàng",
@@ -37,43 +39,6 @@ const RETURN_GIFT_STATUSES = [
   "Mừng trước (Họ trả nợ mình)",
   "Không cần đi lại",
 ];
-
-function parseMoneyToVND(raw: string): number {
-  if (!raw) return 0;
-  const s = raw.toLowerCase().trim();
-  if (!s) return 0;
-
-  const trMatch = s.match(/^(\d+)(?:[.,](\d+))?\s*(?:tr|trieu|triệu|củ|cu)(\d*)$/);
-  if (trMatch) {
-    const main = parseInt(trMatch[1], 10);
-    const dec = trMatch[2] || trMatch[3] || "";
-    const decVal = dec ? parseInt(dec, 10) / Math.pow(10, dec.length) : 0;
-    return Math.round((main + decVal) * 1_000_000);
-  }
-
-  const kMatch = s.match(/^(\d+)(?:[.,](\d+))?\s*(?:k|nghin|nghìn|ngàn|n)$/);
-  if (kMatch) {
-    const main = parseInt(kMatch[1], 10);
-    const dec = kMatch[2] || "";
-    const decVal = dec ? parseInt(dec, 10) / Math.pow(10, dec.length) : 0;
-    return Math.round((main + decVal) * 1_000);
-  }
-
-  const digitsOnly = s.replace(/[^\d]/g, "");
-  if (!digitsOnly) return 0;
-  const num = parseInt(digitsOnly, 10);
-  if (isNaN(num)) return 0;
-
-  if (num > 0 && num < 50_000) {
-    return num * 1_000;
-  }
-  return num;
-}
-
-function formatVND(amount: number): string {
-  if (!amount || amount <= 0) return "0 đ";
-  return amount.toLocaleString("vi-VN") + " đ";
-}
 
 function getCategoryStyle(cat: string): React.CSSProperties {
   if (cat.includes("Gia đình")) return { backgroundColor: "#fef3c7", color: "#78350f", borderColor: "#fcd34d" };
@@ -696,6 +661,21 @@ export default function DashboardPage() {
             <div className="db-stat-sub">Dễ dàng tra cứu sau đám cưới</div>
           </div>
         </div>
+
+        {/* GIFT STATISTICS + PDF EXPORT */}
+        <GiftStats
+          guests={guests}
+          exportGuests={filteredGuests}
+          ownerLabel={isBride ? "Nhà gái (Tường Lan)" : "Nhà trai (Quang Thắng)"}
+          categories={CATEGORIES}
+          statuses={RETURN_GIFT_STATUSES}
+          filtered={
+            searchQuery.trim() !== "" ||
+            filterCategory !== "all" ||
+            filterRelationship !== "all" ||
+            (filterGiftState !== "all" && filterGiftState !== "has_gift")
+          }
+        />
 
         {/* QUICK ADD GUEST FORM */}
         <section className="db-card">
