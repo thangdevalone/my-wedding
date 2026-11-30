@@ -12,6 +12,12 @@ function csvCell(value: string | number): string {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
+const GIFT_METHODS = ["Tiền mặt", "Chuyển khoản"];
+function cleanMethod(v: unknown): string {
+  const s = String(v ?? "").trim();
+  return GIFT_METHODS.includes(s) ? s : "";
+}
+
 export async function GET(req: NextRequest) {
   const auth = authenticate(req);
   if (!auth.ok) {
@@ -29,6 +35,7 @@ export async function GET(req: NextRequest) {
       "Mối quan hệ",
       "Độ ưu tiên",
       "Tiền mừng / Phong bì",
+      "Hình thức",
       "Đi lại / Đáp lễ",
       "Ghi chú",
       "Cập nhật lúc",
@@ -44,6 +51,7 @@ export async function GET(req: NextRequest) {
           g.relationship,
           g.priority,
           g.giftAmount,
+          g.giftMethod ?? "",
           g.returnGift,
           g.notes,
           g.updatedAt || g.createdAt,
@@ -105,6 +113,7 @@ export async function POST(req: NextRequest) {
     relationship: String(body.relationship ?? "Thân thiết").trim(),
     priority: String(body.priority ?? "Ưu tiên 1 (Chắc chắn mời)").trim(),
     giftAmount: String(body.giftAmount ?? "").trim(),
+    giftMethod: cleanMethod(body.giftMethod),
     returnGift: String(body.returnGift ?? "Chưa đi lại").trim(),
     notes: String(body.notes ?? "").trim(),
     createdAt: now,
@@ -155,6 +164,7 @@ export async function PUT(req: NextRequest) {
     relationship: body.relationship !== undefined ? String(body.relationship).trim() : existing.relationship,
     priority: body.priority !== undefined ? String(body.priority).trim() : existing.priority,
     giftAmount: body.giftAmount !== undefined ? String(body.giftAmount).trim() : existing.giftAmount,
+    giftMethod: body.giftMethod !== undefined ? cleanMethod(body.giftMethod) : existing.giftMethod ?? "",
     returnGift: body.returnGift !== undefined ? String(body.returnGift).trim() : existing.returnGift,
     notes: body.notes !== undefined ? String(body.notes).trim() : existing.notes,
     updatedAt: new Date().toISOString(),
