@@ -14,6 +14,33 @@ const AMOUNT_BUCKETS: { label: string; max: number }[] = [
   { label: "Từ 2tr trở lên", max: Infinity },
 ];
 
+export const GIFT_METHODS = [
+  { value: "Tiền mặt", icon: "💵", short: "TM" },
+  { value: "Chuyển khoản", icon: "🏦", short: "CK" },
+];
+
+/** Hai nút nhỏ dưới ô số tiền: bấm để ghi hình thức, bấm lại để bỏ. */
+export function GiftMethodPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="gm-picker" role="group" aria-label="Hình thức gửi phong bì">
+      {GIFT_METHODS.map((m) => {
+        const active = value === m.value;
+        return (
+          <button
+            key={m.value}
+            type="button"
+            aria-pressed={active}
+            className={`gm-chip${active ? " active" : ""}${m.short === "CK" ? " bank" : ""}`}
+            onClick={() => onChange(active ? "" : m.value)}
+          >
+            {m.icon} {m.value}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 const hasGift = (g: GuestItem) => Boolean(g.giftAmount && g.giftAmount.trim() !== "");
 const needsReturn = (g: GuestItem) => hasGift(g) && (g.returnGift || "Chưa đi lại") === "Chưa đi lại";
 
@@ -72,6 +99,8 @@ export function computeGiftStats(guests: GuestItem[], categories: string[], stat
     buckets: buckets.filter((b) => b.count > 0),
     byCategory: groupBy(gifted, (g) => g.category, categories).sort((a, b) => b.sum - a.sum),
     byReturn: groupBy(gifted, (g) => g.returnGift || "Chưa đi lại", statuses),
+    byMethod: groupBy(gifted, (g) => g.giftMethod || "Chưa ghi", ["Chuyển khoản", "Tiền mặt", "Chưa ghi"]),
+    bank: gifted.filter((g) => g.giftMethod === "Chuyển khoản"),
     pendingCount: pending.length,
     pendingSum: pending.reduce((s, g) => s + parseMoneyToVND(g.giftAmount), 0),
   };
@@ -172,6 +201,7 @@ export default function GiftStats({
               <Bars title="Theo mức tiền" rows={s.buckets} by="count" />
               <Bars title="Theo nhóm khách" rows={s.byCategory} by="sum" />
               <Bars title="Theo trạng thái đi lại" rows={s.byReturn} by="count" />
+              <Bars title="Theo hình thức gửi" rows={s.byMethod} by="count" />
             </div>
           </>
         )}
@@ -216,7 +246,7 @@ export function exportGiftPdf(guests: GuestItem[], ownerLabel: string, categorie
   const body = [...groups.entries()]
     .map(([cat, rows]) => {
       const sum = rows.reduce((t, g) => t + parseMoneyToVND(g.giftAmount), 0);
-      const head = `<tr class="grp"><td colspan="6">${esc(cat)} <span>· ${rows.length} người · ${esc(formatVND(sum))}</span></td></tr>`;
+      const head = `<tr class="grp"><td colspan="7">${esc(cat)} <span>· ${rows.length} người · ${esc(formatVND(sum))}</span></td></tr>`;
       const items = rows
         .map((g) => {
           stt++;
@@ -224,7 +254,9 @@ export function exportGiftPdf(guests: GuestItem[], ownerLabel: string, categorie
           const ret = shortReturn(g.returnGift);
           return `<tr><td class="c">${stt}</td><td class="name">${esc(g.name)}</td><td>${esc(g.relationship)}</td><td class="r">${
             amount ? esc(formatVND(amount)) : esc(g.giftAmount)
-          }</td><td class="c${ret === "Chưa" ? " todo" : ""}">${esc(ret)}</td><td class="note">${esc(g.notes)}</td></tr>`;
+          }</td><td class="c${g.giftMethod === "Chuyển khoản" ? " bank" : ""}">${esc(
+            GIFT_METHODS.find((m) => m.value === g.giftMethod)?.short ?? ""
+          )}</td><td class="c${ret === "Chưa" ? " todo" : ""}">${esc(ret)}</td><td class="note">${esc(g.notes)}</td></tr>`;
         })
         .join("");
       return head + items;
@@ -249,12 +281,12 @@ export function exportGiftPdf(guests: GuestItem[], ownerLabel: string, categorie
   .sheet { padding: 12px 14px; max-width: 210mm; margin: 0 auto; }
   h1 { margin: 0; font-size: 13pt; color: #7f0606; }
   .meta { margin: 2px 0 6px; color: #6b5a54; font-size: 8pt; }
-  .sum { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 5px 8px; margin-bottom: 6px; border: 1px solid #e3cfc7; background: #fbf5f2; font-size: 8.4pt; }
+  .sum { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 4px 8px; margin-bottom: 6px; border: 1px solid #e3cfc7; background: #fbf5f2; font-size: 8.4pt; }
   .sum b { color: #7f0606; }
   table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   thead { display: table-header-group; }
   th { background: #7f0606; color: #fff; font-weight: 700; text-align: left; padding: 2px 4px; font-size: 7.8pt; }
-  td { padding: 1.1px 4px; border-bottom: 0.5px solid #e9dcd6; vertical-align: top; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  td { padding: 0.9px 4px; border-bottom: 0.5px solid #e9dcd6; vertical-align: top; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   tr { break-inside: avoid; page-break-inside: avoid; }
   tbody tr:nth-child(even):not(.grp) td { background: #fcf8f6; }
   tr.grp td { background: #f1e3dd !important; font-weight: 700; color: #7f0606; padding-top: 2px; border-bottom: 0.5px solid #d9bfb5; }
@@ -262,23 +294,27 @@ export function exportGiftPdf(guests: GuestItem[], ownerLabel: string, categorie
   .c { text-align: center; } .r { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
   .name { font-weight: 600; } .note { color: #5b4943; white-space: normal; }
   .todo { color: #b45309; font-weight: 700; }
+  .bank { color: #1d4ed8; font-weight: 700; }
   tr.total td { font-weight: 700; border-top: 1px solid #7f0606; border-bottom: 0; padding-top: 3px; color: #7f0606; background: none !important; }
   @media print { .bar { display: none; } .sheet { padding: 0; max-width: none; } }
 </style></head><body>
 <div class="bar"><button onclick="window.print()">🖨️ In / Lưu PDF</button><span>Ở hộp thoại in, chọn máy in <b>“Lưu thành PDF”</b> (Save as PDF).</span></div>
 <div class="sheet">
   <h1>Sổ phong bì · ${esc(ownerLabel)}</h1>
-  <div class="meta">Quang Thắng &amp; Tường Lan · 28.11.2026 · Xuất lúc ${stamp}${filtered ? " · Theo bộ lọc đang chọn" : ""}</div>
+  <div class="meta">Quang Thắng &amp; Tường Lan · 28.11.2026 · Xuất lúc ${stamp}${filtered ? " · Theo bộ lọc đang chọn" : ""} · HT: TM tiền mặt, CK chuyển khoản</div>
   <div class="sum">
     <span>Số phong bì: <b>${s.count}</b></span>
     <span>Tổng tiền: <b>${esc(formatVND(s.total))}</b></span>
     <span>Trung bình: <b>${esc(formatVND(s.average))}</b></span>
     <span>Cần đi lại: <b>${s.pendingCount} người · ${esc(formatVND(s.pendingSum))}</b></span>
+    <span>Chuyển khoản: <b>${s.bank.length} người · ${esc(
+      formatVND(s.bank.reduce((t, g) => t + parseMoneyToVND(g.giftAmount), 0))
+    )}</b></span>
   </div>
   <table>
-    <colgroup><col style="width:6%"><col style="width:27%"><col style="width:15%"><col style="width:14%"><col style="width:10%"><col style="width:28%"></colgroup>
-    <thead><tr><th class="c">STT</th><th>Họ và tên</th><th>Quan hệ</th><th style="text-align:right">Số tiền</th><th class="c">Đi lại</th><th>Ghi chú</th></tr></thead>
-    <tbody>${body}<tr class="total"><td colspan="3">Tổng cộng: ${s.count} phong bì</td><td class="r">${esc(formatVND(s.total))}</td><td colspan="2"></td></tr></tbody>
+    <colgroup><col style="width:6%"><col style="width:26%"><col style="width:15%"><col style="width:14%"><col style="width:5%"><col style="width:10%"><col style="width:24%"></colgroup>
+    <thead><tr><th class="c">STT</th><th>Họ và tên</th><th>Quan hệ</th><th style="text-align:right">Số tiền</th><th class="c" title="TM: tiền mặt · CK: chuyển khoản">HT</th><th class="c">Đi lại</th><th>Ghi chú</th></tr></thead>
+    <tbody>${body}<tr class="total"><td colspan="3">Tổng cộng: ${s.count} phong bì</td><td class="r">${esc(formatVND(s.total))}</td><td colspan="3"></td></tr></tbody>
   </table>
 </div>
 <script>window.addEventListener("load",function(){setTimeout(function(){window.print()},350)});</script>

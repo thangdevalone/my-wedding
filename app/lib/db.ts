@@ -40,6 +40,8 @@ export type GuestItem = {
   relationship: string;
   priority: string;
   giftAmount: string;
+  /** "Tiền mặt" | "Chuyển khoản" | "" (chưa ghi). Bản ghi cũ có thể không có. */
+  giftMethod?: string;
   returnGift: string;
   notes: string;
   createdAt: string;

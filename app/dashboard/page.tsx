@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import type { BlockedIp, GuestItem, GuestOwner, RsvpRow } from "../lib/db";
 import "./dashboard.css";
 import { formatVND, parseMoneyToVND } from "./money";
-import GiftStats from "./GiftStats";
+import GiftStats, { GiftMethodPicker } from "./GiftStats";
 
 const CATEGORIES = [
   "Gia đình / Họ hàng",
@@ -86,6 +86,7 @@ export default function DashboardPage() {
   const [relationshipInput, setRelationshipInput] = useState<string>("Thân thiết");
   const [priorityInput, setPriorityInput] = useState<string>("Ưu tiên 1 (Chắc chắn mời)");
   const [giftAmountInput, setGiftAmountInput] = useState<string>("");
+  const [giftMethodInput, setGiftMethodInput] = useState<string>("");
   const [returnGiftInput, setReturnGiftInput] = useState<string>("Chưa đi lại");
   const [notesInput, setNotesInput] = useState<string>("");
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -195,6 +196,7 @@ export default function DashboardPage() {
           relationship: relationshipInput,
           priority: priorityInput,
           giftAmount: giftAmountInput.trim(),
+          giftMethod: giftMethodInput,
           returnGift: returnGiftInput,
           notes: notesInput.trim(),
         }),
@@ -205,6 +207,7 @@ export default function DashboardPage() {
         setNameInput("");
         setPhoneInput("");
         setGiftAmountInput("");
+        setGiftMethodInput("");
         setNotesInput("");
         setFormSuccessMsg(`Đã thêm "${data.guest.name}" vào sổ!`);
         setTimeout(() => setFormSuccessMsg(""), 3000);
@@ -389,6 +392,7 @@ export default function DashboardPage() {
         g.category.toLowerCase().includes(q) ||
         g.relationship.toLowerCase().includes(q) ||
         g.giftAmount.toLowerCase().includes(q) ||
+        (g.giftMethod ?? "").toLowerCase().includes(q) ||
         g.notes.toLowerCase().includes(q);
 
       const matchCat = filterCategory === "all" || g.category === filterCategory;
@@ -403,6 +407,8 @@ export default function DashboardPage() {
         matchGift = Boolean(g.giftAmount && g.giftAmount.trim() !== "") && g.returnGift === "Chưa đi lại";
       } else if (filterGiftState === "returned") {
         matchGift = g.returnGift.includes("Đã đi lại");
+      } else if (filterGiftState === "bank" || filterGiftState === "cash") {
+        matchGift = (g.giftMethod ?? "") === (filterGiftState === "bank" ? "Chuyển khoản" : "Tiền mặt");
       }
 
       return matchSearch && matchCat && matchRel && matchGift;
@@ -772,6 +778,7 @@ export default function DashboardPage() {
                   placeholder="VD: 500k, 1tr, 1 chỉ vàng..."
                   className="db-input db-input-gift"
                 />
+                <GiftMethodPicker value={giftMethodInput} onChange={setGiftMethodInput} />
               </div>
 
               <div>
@@ -877,6 +884,8 @@ export default function DashboardPage() {
                   <option value="no_gift">⏳ Chưa nhập phong bì</option>
                   <option value="need_return">🔔 Cần đi lại (Chưa trả lễ)</option>
                   <option value="returned">✅ Đã đi lại xong</option>
+                  <option value="bank">🏦 Gửi chuyển khoản</option>
+                  <option value="cash">💵 Gửi tiền mặt</option>
                 </select>
               </div>
             </div>
@@ -1029,6 +1038,10 @@ export default function DashboardPage() {
                           placeholder="Nhập: 500k, 1tr..."
                           className={`db-input ${guest.giftAmount ? "db-input-gift" : ""}`}
                         />
+                        <GiftMethodPicker
+                          value={guest.giftMethod ?? ""}
+                          onChange={(v) => handleQuickUpdate(guest, { giftMethod: v })}
+                        />
                       </div>
 
                       <div>
@@ -1163,6 +1176,10 @@ export default function DashboardPage() {
                             </span>
                           )}
                         </div>
+                        <GiftMethodPicker
+                          value={guest.giftMethod ?? ""}
+                          onChange={(v) => handleQuickUpdate(guest, { giftMethod: v })}
+                        />
                       </td>
 
                       {/* Quick Inline Return Gift Select */}
@@ -1496,6 +1513,10 @@ export default function DashboardPage() {
                     }
                     placeholder="VD: 500k, 1tr..."
                     className="db-input db-input-gift"
+                  />
+                  <GiftMethodPicker
+                    value={editingGuest.giftMethod ?? ""}
+                    onChange={(v) => setEditingGuest({ ...editingGuest, giftMethod: v })}
                   />
                 </div>
 
